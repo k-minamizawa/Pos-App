@@ -1,10 +1,24 @@
-# 共通
-.env
+# common
 documents
 
-# python
-venv
-__pycache__
+# Python
+backend/venv/
+backend/__pycache__/
+backend/*.pyc
+backend/.env
 
-# フロントエンド
-frontend
+# Node.js / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/.env.local
+frontend/.env.production.local
+frontend/.env.development.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS
+.DS_Store
+Thumbs.db
