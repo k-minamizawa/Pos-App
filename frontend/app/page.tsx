@@ -3,12 +3,13 @@
 import { useState, useRef, useEffect } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { searchProduct } from '@/lib/api';
-import { Product } from '@/types/product';
+import { Product, PurchaseListItem  } from '@/types/product';
 
 export default function Home() {
   const [product, setProduct] = useState<Product | null>(null);
   const [scanning, setScanning] = useState(false);
   const [error, setError] = useState<string>('');
+  const [purchaseList, setPurchaseList] = useState<PurchaseListItem[]>([]);
   const videoRef = useRef<HTMLVideoElement>(null);
   const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
 
@@ -88,6 +89,40 @@ export default function Home() {
     }
   };
 
+  // 購入リストへ追加
+  const handleAddToCart = () => {
+    if (!product) return;
+
+    setPurchaseList(prev => {
+      // 既存商品を探す
+      const existingIndex = prev.findIndex(item => item.prdId === product.prdId)
+
+      if (existingIndex !== -1) {
+        // すでにある → 数量を+1
+        const newList = [...prev];
+        newList[existingIndex].quantity += 1;
+        return newList;
+      } else {
+        // 新規 → 追加
+        return [...prev, { 
+          prdId: product.prdId,
+          code: product.code,
+          name: product.name,
+          price: product.price,
+          quantity: 1 
+        }]
+      }
+    });
+
+    // 表示クリア
+    setProduct(null);
+  };
+
+  // 合計金額を計算
+  const totalAmount = purchaseList.reduce((sum, item) => 
+    sum + (item.price * item.quantity), 0
+  );
+
   // クリーンアップ
   useEffect(() => {
     return () => {
@@ -145,8 +180,51 @@ export default function Home() {
               <p><span className="font-semibold">商品名:</span> {product.name}</p>
               <p><span className="font-semibold">価格:</span> ¥{product.price.toLocaleString()}</p>
             </div>
+
+            {/* 購入ボタン */}
+            <button
+              onClick={handleAddToCart}
+              className="mt-4 bg-green-500 hover:bg-green-600 text-white px-6 py-2 rounded-lg font-semibold w-full"
+            >
+              追加
+            </button>
           </div>
         )}
+
+        {/* 購入品表示 */}
+        {purchaseList.length > 0 && (
+          <div className="bg-white border border-gray-300 rounded-lg p-6 shadow-md">
+            <h2 className="text-xl font-bold mb-4">購入リスト</h2>
+            <div className="space-y-2">
+              {purchaseList.map((item, index) => (
+                <div key={index} className="flex justify-between border-b pb-2">
+                  <div>
+                    <p className="font-semibold">{item.name}</p>
+                    <p className="text-sm text-gray-600">
+                      ¥{item.price.toLocaleString()} × {item.quantity}
+                    </p>
+                  </div>
+                  <p className="font-bold">
+                    ¥{(item.price * item.quantity).toLocaleString()}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="mt-4 pt-4 border-t">
+              <p className="text-xl font-bold text-right">
+                合計: ¥{totalAmount.toLocaleString()}
+              </p>
+            </div>
+            <button
+              onClick={() => alert('購入機能は次のフェーズで実装します')}
+              className="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold w-full"
+            >
+              購入
+            </button>
+          </div>
+        )}
+
+
       </div>
     </main>
   );

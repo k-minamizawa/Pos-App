@@ -19,3 +19,41 @@
     error?: string;     // エラー時のみ文字列が入る
  }
 
+/**
+ * 購入リストの1アイテム（数量情報付き）
+ */
+export interface PurchaseListItem {
+  prdId: number;
+  code: string;
+  name: string;
+  price: number;
+  quantity: number;  // 数量
+}
+
+/**
+ * 購入APIリクエストのアイテム情報
+ */
+export interface PurchaseRequestItem {
+  prdId: number;
+  prdCode: string;
+  prdName: string;
+  prdPrice: number;
+}
+
+/**
+ * 購入APIリクエスト
+ */
+export interface PurchaseRequest {
+  empCd?: string;           // レジ担当者コード（任意）
+  storeCd: string;          // 店舗コード
+  posNo: string;            // POS機ID
+  items: PurchaseRequestItem[];
+}
+
+/**
+ * 購入APIレスポンス
+ */
+export interface PurchaseResponse {
+  success: boolean;
+  totalAmount: number;      // 合計金額(税込)
+}
