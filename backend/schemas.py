@@ -1,24 +1,27 @@
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # ========= 商品関連 =========
 class Product(BaseModel):
     """商品マスタ検索用"""
-    PRD_ID: int         # 商品一意キー      
-    CODE: int           # 商品コード
-    NAME: str            # 商品名称
-    PRICE: int          # 商品単価
+    # データベースはエイリアスによる大文字で取り扱い、APIレスポンスは小文字で取り扱い
+    prd_id: int = Field(alias="PRD_ID")     # 商品一意キー
+    code: str   = Field(alias="CODE")       # 商品コード
+    name: str   = Field(alias="NAME")       # 商品名称
+    price: int  = Field(alias="PRICE")      # 商品単価
 
     class Config:
         from_attributes = True      # SQLAlchemyモデルから変換可能にする
+        populate_by_name = True     # エイリアスとフィールド名両方を許可
+        by_alias = False            # レスポンスはsnake_caseで出力
 
 # ========= 購入関連 =========
 # 購入品
 class PurchaseItem(BaseModel):
     """購入商品1件分の情報"""
-    PRD_ID: int         # 商品一意キー
-    PRD_CODE: str       # 商品コード
-    PRD_NAME: str       # 商品名称
-    PRD_PRICE: int      # 商品単価
+    prd_id: int     = Field(alias="PRD_ID")         # 商品一意キー
+    prd_code: str   = Field(alias="PRD_CODE")       # 商品コード
+    prd_name: str   = Field(alias="PRD_NAME")       # 商品名称
+    prd_price: int  = Field(alias="PRD_PRICE")      # 商品単価
 
 class PurchaseRequest(BaseModel):
     """購入リクエスト"""

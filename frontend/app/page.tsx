@@ -1,103 +1,153 @@
-import Image from "next/image";
+'use client';
+
+import { useState, useRef, useEffect } from 'react';
+import { BrowserMultiFormatReader } from '@zxing/library';
+import { searchProduct } from '@/lib/api';
+import { Product } from '@/types/product';
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const [product, setProduct] = useState<Product | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [error, setError] = useState<string>('');
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const codeReaderRef = useRef<BrowserMultiFormatReader | null>(null);
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+
+
+  // バーコードスキャン開始
+  const startScanning = async () => {
+    try {
+      setError('');
+      setScanning(true);
+
+      const codeReader = new BrowserMultiFormatReader();
+      codeReaderRef.current = codeReader;
+    
+        // カメラデバイスの取得
+      const videoInputDevices = await codeReader.listVideoInputDevices();
+      if (videoInputDevices.length === 0) {
+        setError('カメラが見つかりません');
+        setScanning(false);
+        return;
+      }
+
+      // 背面カメラを探す（environment）
+      let selectedDeviceId = videoInputDevices[0].deviceId; // デフォルトは最初のカメラ
+
+      for (const device of videoInputDevices) {
+        const label = device.label.toLowerCase();
+        // "back", "rear", "environment" などのキーワードで背面カメラを判定
+        if (label.includes('back') || 
+            label.includes('rear') || 
+            label.includes('environment') ||
+            label.includes('背面')) {
+          selectedDeviceId = device.deviceId;
+          break;
+        }
+      }
+
+      // バーコード読み取り開始（選択したカメラで）
+    codeReader.decodeFromVideoDevice(
+      selectedDeviceId,  // 背面カメラのIDを使用
+      videoRef.current!,
+      async (result, error) => {
+        if (result) {
+          const code = result.getText();
+          await handleBarcodeScanned(code);
+        }
+      }
+    );
+  } catch (err) {
+    setError('カメラの起動に失敗しました');
+    setScanning(false);
+  }
+};
+
+  // バーコード読み取り停止
+  const stopScanning = () => {
+    if (codeReaderRef.current) {
+      codeReaderRef.current.reset();
+      codeReaderRef.current = null;
+    }
+    setScanning(false);
+  };
+
+  // バーコード読み取り後の処理
+  const handleBarcodeScanned = async (code: string) => {
+    stopScanning();
+    
+    const response = await searchProduct(code);
+    
+    if (response.error || !response.data) {
+      console.log('API_BASE_URL:', process.env.NEXT_PUBLIC_API_URL);
+      setError(response.error || '商品が見つかりませんでした');
+      setProduct(null);
+    } else {
+      setProduct(response.data);
+      setError('');
+    }
+  };
+
+  // クリーンアップ
+  useEffect(() => {
+    return () => {
+      stopScanning();
+    };
+  }, []);
+
+  return (
+    <main className="min-h-screen p-8">
+      <div className="max-w-2xl mx-auto">
+        <h1 className="text-3xl font-bold mb-8">POSアプリ</h1>
+
+        {/* スキャンボタン */}
+        <div className="mb-6">
+          {!scanning ? (
+            <button
+              onClick={startScanning}
+              className="bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold"
+            >
+              バーコードをスキャン
+            </button>
+          ) : (
+            <button
+              onClick={stopScanning}
+              className="bg-red-500 hover:bg-red-600 text-white px-6 py-3 rounded-lg font-semibold"
+            >
+              スキャン停止
+            </button>
+          )}
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+
+        {/* ビデオプレビュー */}
+        {scanning && (
+          <div className="mb-6">
+            <video
+              ref={videoRef}
+              className="w-full border-2 border-gray-300 rounded-lg"
+            />
+          </div>
+        )}
+
+        {/* エラーメッセージ */}
+        {error && (
+          <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded mb-6">
+            {error}
+          </div>
+        )}
+
+        {/* 商品情報表示 */}
+        {product && (
+          <div className="bg-white border border-gray-300 rounded-lg p-6 shadow-md">
+            <h2 className="text-xl font-bold mb-4">商品情報</h2>
+            <div className="space-y-2">
+              <p><span className="font-semibold">商品コード:</span> {product.code}</p>
+              <p><span className="font-semibold">商品名:</span> {product.name}</p>
+              <p><span className="font-semibold">価格:</span> ¥{product.price.toLocaleString()}</p>
+            </div>
+          </div>
+        )}
+      </div>
+    </main>
   );
 }
