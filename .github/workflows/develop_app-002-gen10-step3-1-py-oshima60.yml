@@ -9,7 +9,9 @@ on:
     branches:
       - develop
     paths:
-      - 'backend/**'    # バックエンドディレクトリの変更された場合のみ実行
+    # バックエンドディレクトリ、ワークフローが変更された場合のみ実行
+      - 'backend/**'
+      - '.github/workflows/develop_app-002-gen10-step3-1-py-oshima60.yml'
   workflow_dispatch:
 
 jobs:
@@ -29,8 +31,8 @@ jobs:
       # 🛠️ Local Build Section (Optional)
       # The following section in your workflow is designed to catch build issues early on the client side, before deployment. This can be helpful for debugging and validation. However, if this step significantly increases deployment time and early detection is not critical for your workflow, you may remove this section to streamline the deployment process.
       - name: Create and Start virtual environment and Install dependencies
+        working-directory: ./backend
         run: |
-          cd backend  # backendディレクトリに移動
           python -m venv antenv
           source antenv/bin/activate
           pip install -r requirements.txt
