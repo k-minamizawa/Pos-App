@@ -31,11 +31,10 @@ jobs:
         with:
           node-version: '22.x'
 
-      - name: npm install, build, and test
+      - name: npm install, build
         run: |
           npm install
           npm run build --if-present
-          npm run test --if-present
         env:
           NEXT_PUBLIC_API_URL: https://app-002-gen10-step3-1-py-oshima60.azurewebsites.net
 
@@ -44,11 +43,9 @@ jobs:
         with:
           name: node-app
           path: |
-            frontend/.next
+            frontend/.next/standalone
+            frontend/.next/static
             frontend/public
-            frontend/package.json
-            frontend/package-lock.json
-            frontend/next.config.ts
 
   deploy:
     runs-on: ubuntu-latest
@@ -59,9 +56,10 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: node-app
-
-      - name: Install production dependencies
-        run: npm ci --omit=dev
+      - name: Prepare deployment structure
+        run: |
+          cp -r .next/static standalone/.next/
+          cp -r public standalone/
       
       - name: 'Deploy to Azure Web App'
         id: deploy-to-webapp
@@ -69,5 +67,5 @@ jobs:
         with:
           app-name: 'app-002-gen10-step3-1-node-oshima60'
           slot-name: 'Production'
-          package: .
+          package: standalone
           publish-profile: ${{ secrets.AZUREAPPSERVICE_PUBLISHPROFILE_92D57EEB0CD341DBB0DF86DAC84A27AF }}

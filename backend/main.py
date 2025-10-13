@@ -15,7 +15,8 @@ app.add_middleware(
     CORSMiddleware,     # CORSのルールを処理するための部品（クラス）
     allow_origins=["http://localhost:3000",
                    "https://localhost:3000",
-                   "https://172.26.161.162:3000"
+                   "https://172.26.161.162:3000",
+                   "https://app-002-gen10-step3-1-node-oshima60.azurewebsites.net"
                    ],     # 許可するオリジン（アクセス元）のリストで格納
     allow_methods=["*"],    # 許可するHTTPメソッドのリスト。"*"はワイルドカードであり、GET, POST, PUT, DELETEなどのすべてのメソッドを許可している
     allow_headers=["*"],    # 許可するヘッダーのリスト。Content-TypeやAuthorizationなど、すべてのヘッダーをリクエストに含めることを許可している。
