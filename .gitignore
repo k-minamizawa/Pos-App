@@ -1,6 +1,9 @@
 # common
 documents
 
+# database
+sql
+
 # Python
 backend/venv/
 backend/__pycache__/

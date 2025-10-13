@@ -18,7 +18,7 @@ DB_NAME = os.getenv("DB_NAME")
 # データベースURL
 # MySQLに、ドライバ（MySQLに接続するためのpythonライブラリpymaysql）を使用
 # 文字コードにutf8mb4を指定
-DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4"
+DATABASE_URL = f"mysql+pymysql://{DB_USER}:{DB_PASSWORD}@{DB_HOST}:{DB_PORT}/{DB_NAME}?charset=utf8mb4&ssl_ca=azure-mysql-ca-bundle.pem"
 
 # MySQL接続窓口の働きをするエンジンを作成
 engine = create_engine(
