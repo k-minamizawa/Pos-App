@@ -31,7 +31,7 @@ class Transaction(Base):
     details = relationship("TransactionDetail", back_populates="transaction")
 
 class TransactionDetail(Base):
-    __tablename__ = "transaction_detail"
+    __tablename__ = "transactiondetail"
     
     TRD_ID = Column(Integer, ForeignKey("transaction.TRD_ID"), primary_key=True)
     DTL_ID = Column(Integer, primary_key=True)

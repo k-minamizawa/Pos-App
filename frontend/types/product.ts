@@ -56,4 +56,5 @@ export interface PurchaseRequest {
 export interface PurchaseResponse {
   success: boolean;
   totalAmount: number;      // 合計金額(税込)
+  totalAmountExTax: number; // 合計金額(税抜) 
 }

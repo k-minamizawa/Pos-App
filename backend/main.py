@@ -4,7 +4,11 @@ from sqlalchemy.orm import Session
 from sqlalchemy import func
 from database import get_db
 from model import Product as ProductModel
+from model import Transaction, TransactionDetail
 from schemas import Product as ProductSchema
+from schemas import PurchaseRequest as PurchaseRequestSchema
+from schemas import PurchaseResponse as PurchaseResponseSchema
+from datetime import datetime
 
 
 app = FastAPI(title="Pos Backend App", version="1.0.0")
@@ -45,5 +49,57 @@ def search_product(code:str, db: Session = Depends(get_db)):
     
     return product
 
+@app.post("/api/purchase", response_model=PurchaseResponseSchema)
+def purchase(request: PurchaseRequestSchema, db: Session = Depends(get_db)):
+    try:
+        # レジ担当者コードのデフォルト処理
+        emp_cd = request.emp_cd if request.emp_cd else "9999999999"
+
+        # Transaction作成
+        new_transaction = Transaction(
+            DATETIME=datetime.now(),
+            EMP_CD=emp_cd,
+            STORE_CD=request.store_cd,
+            POS_NO=request.pos_no,
+            TOTAL_AMT=0,
+            TTL_AMT_EX_TAX=0
+        )
+        # 新しい取引をデータベースに追加
+        db.add(new_transaction)
+        db.flush()
+
+        # TransactionDetail作成
+        for idx, item in enumerate(request.items, start=1):
+            detail = TransactionDetail(
+                TRD_ID=new_transaction.TRD_ID,
+                DTL_ID=idx,
+                PRD_ID=item.prd_id,
+                PRD_CODE=item.prd_code,
+                PRD_NAME=item.prd_name,
+                PRD_PRICE=item.prd_price,
+                TAX_CD="10"
+            )
+            db.add(detail)
+
+        # 合計金額計算
+        total_ex_tax = sum(item.prd_price for item in request.items)
+        total_amount = int(total_ex_tax * 1.1)
+
+        # Transactionの合計金額を更新
+        new_transaction.TTL_AMT_EX_TAX = total_ex_tax
+        new_transaction.TOTAL_AMT = total_amount
+
+        # コミット
+        db.commit()
+
+        return PurchaseResponseSchema(
+            success=True,
+            total_amount=total_amount,
+            total_amount_ex_tax=total_ex_tax
+        )
+
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=500, detail=f"購入処理に失敗: {str(e)}")
 
 

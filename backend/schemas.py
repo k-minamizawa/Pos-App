@@ -23,17 +23,26 @@ class PurchaseItem(BaseModel):
     prd_name: str   = Field(alias="PRD_NAME")       # 商品名称
     prd_price: int  = Field(alias="PRD_PRICE")      # 商品単価
 
+    class Config:
+        from_attributes = True      # SQLAlchemyモデルから変換可能にする
+        populate_by_name = True     # エイリアスとフィールド名両方を許可
+        by_alias = False            # レスポンスはsnake_caseで出力
+
 class PurchaseRequest(BaseModel):
     """購入リクエスト"""
-    EMP_CD: str | None = None   # 文字列またはNone、デフォルトはNone(= Noneの部分)
-    STORE_CD: str = "30"        # 店舗コード、初期値は30
-    POS_NO: str = "90"          # POS機ID
+    emp_cd: str | None = None   # 文字列またはNone、デフォルトはNone(= Noneの部分)
+    store_cd: str = "30"        # 店舗コード、初期値は30
+    pos_no: str = "90"          # POS機ID
     items: list[PurchaseItem]   # 購入品リスト
+
+    class Config:
+        populate_by_name = True    # キャメルケースも受け付ける
 
 class PurchaseResponse(BaseModel):
     """購入処理レスポンス"""
-    success: bool       # 購入の成否
-    total_amount: int   # 合計金額
+    success: bool               # 購入の成否
+    total_amount: int           # 合計金額(税込み)
+    total_amount_ex_tax: int    # 合計金額(税抜)
 
 
 

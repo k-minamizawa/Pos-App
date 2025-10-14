@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { BrowserMultiFormatReader } from '@zxing/library';
-import { searchProduct } from '@/lib/api';
+import { searchProduct, purchase } from '@/lib/api';
 import { Product, PurchaseListItem  } from '@/types/product';
 
 export default function Home() {
@@ -88,6 +88,24 @@ export default function Home() {
       setError('');
     }
   };
+
+  // 購入処理関数
+  const handlePurchase = async () => {
+    const response = await purchase(purchaseList);
+
+    if (response.error || !response.data) {
+      setError(response.error || '購入処理に失敗しました');
+    } else {
+      alert(`購入完了！\n` +
+        `合計金額（税抜）: ¥${response.data.totalAmountExTax.toLocaleString()}\n` +
+        `合計金額（税込）: ¥${response.data.totalAmount.toLocaleString()}\n`);
+      setPurchaseList([]);  // リストクリア
+      setError('');
+    }
+  };
+
+  
+
 
   // 購入リストへ追加
   const handleAddToCart = () => {
@@ -216,15 +234,13 @@ export default function Home() {
               </p>
             </div>
             <button
-              onClick={() => alert('購入機能は次のフェーズで実装します')}
+              onClick={handlePurchase}
               className="mt-4 bg-blue-500 hover:bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold w-full"
             >
               購入
             </button>
           </div>
         )}
-
-
       </div>
     </main>
   );
